@@ -1,0 +1,838 @@
+<!doctype html>
+<html lang="en" data-theme="aurora">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TrustNews-AI — Glass Verification Console</title>
+  <style>
+    /* ===== 4 LIVE THEME MODES ===== */
+    :root, [data-theme="aurora"] {
+      --bg: linear-gradient(135deg, #0b192c 0%, #163a5f 38%, #0f4c5c 72%, #1d2d50 100%);
+      --blob-1: #22d3ee;
+      --blob-2: #6366f1;
+      --blob-3: #10b981;
+      --glass: rgba(15, 32, 54, 0.46);
+      --glass-strong: rgba(15, 32, 54, 0.62);
+      --glass-border: rgba(255, 255, 255, 0.16);
+      --text: #f1f5f9;
+      --muted: #cbd5e1;
+      --accent-1: #22d3ee;
+      --accent-2: #818cf8;
+      --accent-3: #34d399;
+      --input-bg: rgba(7, 19, 34, 0.55);
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.32);
+    }
+
+    [data-theme="cyber"] {
+      --bg: linear-gradient(135deg, #09061a 0%, #1b0d3a 42%, #0e1e3d 78%, #16092b 100%);
+      --blob-1: #06b6d4;
+      --blob-2: #a855f7;
+      --blob-3: #ec4899;
+      --glass: rgba(22, 14, 48, 0.50);
+      --glass-strong: rgba(26, 16, 56, 0.68);
+      --glass-border: rgba(192, 132, 252, 0.24);
+      --text: #f5f3ff;
+      --muted: #c4b5fd;
+      --accent-1: #22d3ee;
+      --accent-2: #c084fc;
+      --accent-3: #f472b6;
+      --input-bg: rgba(10, 6, 26, 0.62);
+      --shadow: 0 20px 55px rgba(0, 0, 0, 0.46);
+    }
+
+    [data-theme="sunset"] {
+      --bg: linear-gradient(135deg, #2b132b 0%, #5c2246 42%, #8a334a 74%, #3d1c35 100%);
+      --blob-1: #fb923c;
+      --blob-2: #f43f5e;
+      --blob-3: #fbbf24;
+      --glass: rgba(58, 22, 48, 0.44);
+      --glass-strong: rgba(68, 26, 56, 0.62);
+      --glass-border: rgba(254, 215, 170, 0.22);
+      --text: #fff7ed;
+      --muted: #fed7aa;
+      --accent-1: #fb923c;
+      --accent-2: #fb7185;
+      --accent-3: #fcd34d;
+      --input-bg: rgba(32, 11, 28, 0.52);
+      --shadow: 0 20px 50px rgba(24, 6, 18, 0.38);
+    }
+
+    [data-theme="frost"] {
+      --bg: linear-gradient(135deg, #cbd5e1 0%, #dbeafe 40%, #e0e7ff 75%, #cffafe 100%);
+      --blob-1: #60a5fa;
+      --blob-2: #a78bfa;
+      --blob-3: #2dd4bf;
+      --glass: rgba(255, 255, 255, 0.46);
+      --glass-strong: rgba(255, 255, 255, 0.66);
+      --glass-border: rgba(255, 255, 255, 0.72);
+      --text: #0f172a;
+      --muted: #334155;
+      --accent-1: #2563eb;
+      --accent-2: #7c3aed;
+      --accent-3: #0d9488;
+      --input-bg: rgba(255, 255, 255, 0.68);
+      --shadow: 0 18px 44px rgba(15, 23, 42, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      background-size: 200% 200%;
+      animation: bgFlow 16s ease infinite;
+      transition: background 0.5s ease, color 0.35s ease;
+      overflow-x: hidden;
+    }
+
+    @keyframes bgFlow {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    @keyframes floatBlob {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(30px, -22px) scale(1.1); }
+      100% { transform: translate(-22px, 20px) scale(0.95); }
+    }
+
+    @keyframes titleFlow {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.4); opacity: 0.45; }
+    }
+
+    .blobs {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(85px);
+      opacity: 0.46;
+      animation: floatBlob 13s ease-in-out infinite alternate;
+      transition: background 0.6s ease;
+    }
+
+    .blob-1 { width: 420px; height: 420px; background: var(--blob-1); top: -110px; left: -90px; }
+    .blob-2 { width: 460px; height: 460px; background: var(--blob-2); top: 8%; right: -130px; animation-delay: -4s; }
+    .blob-3 { width: 380px; height: 380px; background: var(--blob-3); bottom: -110px; left: 34%; animation-delay: -8s; }
+
+    .app-frame {
+      position: relative;
+      z-index: 1;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 16px 20px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      animation: popIn 0.5s ease both;
+    }
+
+    /* Glass Header */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 12px 20px;
+      border-radius: 20px;
+      background: var(--glass);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+    }
+
+    .logo-box {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+      transition: transform 0.3s ease;
+    }
+
+    .logo-box:hover { transform: rotate(-6deg) scale(1.06); }
+
+    .title-wrap h1 {
+      margin: 0;
+      font-size: clamp(1.3rem, 2.4vw, 1.85rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      background: linear-gradient(90deg, var(--accent-1), var(--accent-2), var(--accent-3), var(--accent-1));
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: titleFlow 5s linear infinite;
+    }
+
+    .title-wrap p {
+      margin: 1px 0 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* 4-Mode Switcher */
+    .mode-switcher {
+      display: inline-flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--input-bg);
+      border: 1px solid var(--glass-border);
+    }
+
+    .mode-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.22s ease;
+    }
+
+    .mode-btn:hover { color: var(--text); }
+
+    .mode-btn.active {
+      background: linear-gradient(120deg, var(--accent-1), var(--accent-2));
+      color: #0f172a;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    .swatch {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: var(--input-bg);
+      border: 1px solid var(--glass-border);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #f59e0b;
+      animation: pulseDot 1.7s ease-in-out infinite;
+    }
+
+    .status-pill.online .dot { background: #10b981; }
+    .status-pill.offline .dot { background: #fb7185; }
+
+    /* Single-Frame Grid */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .panel {
+      background: var(--glass);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--glass-border);
+      border-radius: 22px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+
+    .panel:hover { transform: translateY(-2px); }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-title { font-size: 0.95rem; font-weight: 800; }
+
+    .tag {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      color: var(--text);
+      background: var(--glass-strong);
+      border: 1px solid var(--glass-border);
+    }
+
+    textarea {
+      width: 100%;
+      flex: 1;
+      min-height: 118px;
+      max-height: 165px;
+      resize: none;
+      border-radius: 14px;
+      border: 1px solid var(--glass-border);
+      background: var(--input-bg);
+      color: var(--text);
+      padding: 12px 14px;
+      font-size: 0.93rem;
+      line-height: 1.5;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    textarea::placeholder { color: var(--muted); opacity: 0.75; }
+
+    textarea:focus {
+      border-color: var(--accent-1);
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.2);
+    }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+
+    .chip {
+      border: 1px solid var(--glass-border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text);
+      background: var(--glass-strong);
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+
+    .chip:hover { transform: translateY(-2px); border-color: var(--accent-1); }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 10px;
+    }
+
+    .slider-box, .upload-box {
+      background: var(--input-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    input[type="range"] { width: 100%; accent-color: var(--accent-1); cursor: pointer; }
+
+    .upload-box {
+      position: relative;
+      text-align: center;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--accent-1);
+      border-style: dashed;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .upload-box input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+    .preview-mini {
+      display: none;
+      max-height: 68px;
+      border-radius: 10px;
+      object-fit: cover;
+      width: 100%;
+      border: 1px solid var(--glass-border);
+    }
+
+    .preview-mini.show { display: block; animation: popIn 0.25s ease both; }
+
+    .actions { display: flex; gap: 10px; }
+
+    .btn-primary {
+      flex: 1;
+      border: 0;
+      border-radius: 14px;
+      padding: 12px 18px;
+      font-size: 0.94rem;
+      font-weight: 800;
+      color: #0b1120;
+      cursor: pointer;
+      background: linear-gradient(120deg, var(--accent-1), var(--accent-2), var(--accent-3));
+      background-size: 200% auto;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.24);
+      transition: transform 0.2s ease, background-position 0.35s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-2px);
+      background-position: right center;
+    }
+
+    .btn-clear {
+      border: 1px solid var(--glass-border);
+      background: var(--glass-strong);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 0 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Colour-coded Glass KPIs */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .kpi {
+      border-radius: 16px;
+      padding: 12px 14px;
+      background: var(--glass-strong);
+      border: 1px solid var(--glass-border);
+      border-top: 3px solid var(--accent-1);
+      transition: transform 0.22s ease;
+    }
+
+    .kpi:hover { transform: translateY(-2px); }
+    .kpi-confidence { border-top-color: var(--accent-2); }
+    .kpi-mode { border-top-color: var(--accent-3); }
+
+    .kpi-assessment.ok { border-top-color: #10b981; }
+    .kpi-assessment.warn { border-top-color: #f59e0b; }
+    .kpi-assessment.bad { border-top-color: #fb7185; }
+
+    .kpi span {
+      display: block;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    .kpi strong {
+      display: block;
+      margin-top: 5px;
+      font-size: 0.96rem;
+      word-break: break-word;
+    }
+
+    .meter-track {
+      height: 11px;
+      border-radius: 999px;
+      background: var(--input-bg);
+      border: 1px solid var(--glass-border);
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--accent-1), var(--accent-2), var(--accent-3));
+      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .evidence-box {
+      flex: 1;
+      overflow-y: auto;
+      max-height: 220px;
+      display: grid;
+      gap: 8px;
+      padding-right: 4px;
+    }
+
+    .ev-card {
+      background: var(--glass-strong);
+      border: 1px solid var(--glass-border);
+      border-left: 4px solid var(--accent-1);
+      border-radius: 12px;
+      padding: 10px 12px;
+      animation: popIn 0.3s ease both;
+    }
+
+    .ev-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: var(--accent-1);
+      margin-bottom: 4px;
+    }
+
+    .ev-text { font-size: 0.85rem; line-height: 1.45; }
+
+    .ev-link {
+      display: inline-block;
+      margin-top: 5px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--accent-2);
+      text-decoration: none;
+    }
+
+    .empty-state {
+      padding: 18px;
+      text-align: center;
+      border-radius: 14px;
+      border: 1px dashed var(--glass-border);
+      background: var(--input-bg);
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .foot {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--muted);
+      padding-top: 6px;
+      border-top: 1px solid var(--glass-border);
+    }
+
+    @media (max-width: 980px) {
+      .workspace { grid-template-columns: 1fr; }
+      .controls-row { grid-template-columns: 1fr; }
+      .evidence-box { max-height: 280px; }
+    }
+
+    @media (max-width: 600px) {
+      .app-frame { padding: 12px; }
+      .kpi-grid { grid-template-columns: 1fr; }
+      .actions { flex-direction: column; }
+      .btn-clear { padding: 11px; }
+      .mode-switcher { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+  <div class="blobs" aria-hidden="true">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+
+  <main class="app-frame">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo-box" aria-hidden="true">
+          <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="#0b1120" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </div>
+        <div class="title-wrap">
+          <h1>TrustNews-AI</h1>
+          <p>Glassmorphic Misinformation Detection &amp; Evidence Console</p>
+        </div>
+      </div>
+
+      <div class="top-right">
+        <div class="mode-switcher" role="group" aria-label="Theme Modes">
+          <button type="button" class="mode-btn active" data-theme-set="aurora"><span class="swatch" style="background:#22d3ee;"></span>Aurora</button>
+          <button type="button" class="mode-btn" data-theme-set="cyber"><span class="swatch" style="background:#a855f7;"></span>Cyber</button>
+          <button type="button" class="mode-btn" data-theme-set="sunset"><span class="swatch" style="background:#fb923c;"></span>Sunset</button>
+          <button type="button" class="mode-btn" data-theme-set="frost"><span class="swatch" style="background:#e2e8f0;"></span>Frost</button>
+        </div>
+        <div id="api-status" class="status-pill">
+          <span class="dot"></span>
+          <span id="api-status-text">Checking API...</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="workspace">
+      <form id="analyze-form" class="panel">
+        <div class="panel-head">
+          <span class="panel-title">News Claim Input</span>
+          <span class="tag" id="char-count">0 chars</span>
+        </div>
+
+        <textarea id="claim" placeholder="Paste any news headline, WhatsApp forward, or claim to verify..."></textarea>
+
+        <div class="chips">
+          <button type="button" class="chip" data-sample="Government launches new digital health ID portal for citizens.">Reliable Sample</button>
+          <button type="button" class="chip" data-sample="Forwarded message says ATMs will remain shut for two weeks without notice.">Rumor Sample</button>
+          <button type="button" class="chip" data-sample="xyz 123 random unverified claim">Abstain Test</button>
+        </div>
+
+        <div class="controls-row">
+          <div class="slider-box">
+            <div class="slider-top">
+              <span>Min Confidence</span>
+              <span id="threshold-val" style="color:var(--accent-1);">0.65</span>
+            </div>
+            <input id="threshold" type="range" min="0.50" max="0.95" step="0.05" value="0.65" />
+          </div>
+          <label class="upload-box" style="margin:0;">
+            <input id="image" type="file" accept="image/png,image/jpeg,image/webp" />
+            <span>+ Attach Image (CLIP Phase)</span>
+          </label>
+        </div>
+
+        <img id="img-preview" class="preview-mini" alt="Uploaded preview" />
+
+        <div class="actions">
+          <button type="submit" class="btn-primary" id="submit-btn">Analyze Claim</button>
+          <button type="button" class="btn-clear" id="clear-btn">Clear</button>
+        </div>
+      </form>
+
+      <section class="panel" aria-live="polite">
+        <div class="panel-head">
+          <span class="panel-title">Verification Dashboard</span>
+          <button type="button" class="chip" id="copy-btn">Copy JSON</button>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi kpi-assessment" id="kpi-card-a">
+            <span>Assessment</span>
+            <strong id="assessment">Ready</strong>
+          </div>
+          <div class="kpi kpi-confidence">
+            <span>Confidence</span>
+            <strong id="confidence">—</strong>
+          </div>
+          <div class="kpi kpi-mode">
+            <span>Decision Mode</span>
+            <strong id="mode">Standby</strong>
+          </div>
+        </div>
+
+        <div>
+          <div class="slider-top">
+            <span>Confidence Calibration</span>
+            <span id="meter-pct" style="color:var(--accent-2);">0%</span>
+          </div>
+          <div class="meter-track"><div class="meter-fill" id="meter-fill"></div></div>
+        </div>
+
+        <div class="panel-head">
+          <span class="panel-title" style="font-size:0.88rem;">Evidence Matches</span>
+          <span class="tag" id="ev-count">0 sources</span>
+        </div>
+
+        <div id="evidence-list" class="evidence-box">
+          <div class="empty-state">Enter a claim and click <b>Analyze Claim</b> to see results instantly.</div>
+        </div>
+
+        <div class="foot">
+          <span>Prototype: predictions are not verified facts.</span>
+          <span id="latency">Latency: —</span>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    // 4-Mode Theme Switcher (persisted in localStorage)
+    const rootEl = document.documentElement;
+    const modeBtns = document.querySelectorAll("[data-theme-set]");
+    function applyTheme(name) {
+      rootEl.setAttribute("data-theme", name);
+      modeBtns.forEach((b) => b.classList.toggle("active", b.dataset.themeSet === name));
+      try { localStorage.setItem("tn_theme", name); } catch {}
+    }
+    modeBtns.forEach((b) => b.addEventListener("click", () => applyTheme(b.dataset.themeSet)));
+    const savedTheme = (() => { try { return localStorage.getItem("tn_theme"); } catch { return null; } })();
+    if (savedTheme) applyTheme(savedTheme);
+
+    // App Logic
+    const form = document.getElementById("analyze-form");
+    const claimEl = document.getElementById("claim");
+    const charEl = document.getElementById("char-count");
+    const threshEl = document.getElementById("threshold");
+    const threshVal = document.getElementById("threshold-val");
+    const imgEl = document.getElementById("image");
+    const imgPreview = document.getElementById("img-preview");
+    const submitBtn = document.getElementById("submit-btn");
+    const clearBtn = document.getElementById("clear-btn");
+    const copyBtn = document.getElementById("copy-btn");
+
+    const statusPill = document.getElementById("api-status");
+    const statusText = document.getElementById("api-status-text");
+
+    const kpiCardA = document.getElementById("kpi-card-a");
+    const assessmentEl = document.getElementById("assessment");
+    const confidenceEl = document.getElementById("confidence");
+    const modeEl = document.getElementById("mode");
+    const meterFill = document.getElementById("meter-fill");
+    const meterPct = document.getElementById("meter-pct");
+    const evCount = document.getElementById("ev-count");
+    const evList = document.getElementById("evidence-list");
+    const latencyEl = document.getElementById("latency");
+
+    let lastPayload = null;
+
+    claimEl.addEventListener("input", () => (charEl.textContent = `${claimEl.value.length} chars`));
+    threshEl.addEventListener("input", () => (threshVal.textContent = Number(threshEl.value).toFixed(2)));
+
+    document.querySelectorAll(".chip[data-sample]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        claimEl.value = btn.dataset.sample;
+        charEl.textContent = `${claimEl.value.length} chars`;
+      });
+    });
+
+    imgEl.addEventListener("change", () => {
+      const f = imgEl.files?.[0];
+      if (!f) return imgPreview.classList.remove("show");
+      imgPreview.src = URL.createObjectURL(f);
+      imgPreview.classList.add("show");
+    });
+
+    clearBtn.addEventListener("click", () => {
+      claimEl.value = "";
+      imgEl.value = "";
+      imgPreview.classList.remove("show");
+      charEl.textContent = "0 chars";
+      lastPayload = null;
+      kpiCardA.className = "kpi kpi-assessment";
+      assessmentEl.textContent = "Ready";
+      confidenceEl.textContent = "—";
+      modeEl.textContent = "Standby";
+      meterFill.style.width = "0%";
+      meterPct.textContent = "0%";
+      evCount.textContent = "0 sources";
+      latencyEl.textContent = "Latency: —";
+      evList.innerHTML = `<div class="empty-state">Enter a claim and click <b>Analyze Claim</b> to see results instantly.</div>`;
+    });
+
+    copyBtn.addEventListener("click", async () => {
+      if (!lastPayload) return;
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(lastPayload, null, 2));
+        copyBtn.textContent = "Copied!";
+        setTimeout(() => (copyBtn.textContent = "Copy JSON"), 1400);
+      } catch {}
+    });
+
+    async function checkHealth() {
+      try {
+        const res = await fetch("/health");
+        const data = await res.json();
+        statusPill.className = "status-pill online";
+        statusText.textContent = data.model_loaded ? "API Online • Ready" : "API Online • No Model";
+      } catch {
+        statusPill.className = "status-pill offline";
+        statusText.textContent = "API Offline";
+      }
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = claimEl.value.trim();
+      if (!text) return claimEl.focus();
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Analyzing...";
+      const t0 = performance.now();
+
+      try {
+        const res = await fetch("/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, threshold: Number(threshEl.value) }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Request failed");
+
+        lastPayload = data;
+        latencyEl.textContent = `Latency: ${Math.round(performance.now() - t0)} ms`;
+
+        const pct = Math.max(0, Math.min(100, Number(data.confidence || 0) * 100));
+        const isAbstain = data.status === "abstain";
+
+        kpiCardA.className = `kpi kpi-assessment ${isAbstain ? "warn" : "ok"}`;
+        assessmentEl.textContent = data.assessment || "Unknown";
+        confidenceEl.textContent = `${pct.toFixed(1)}%`;
+        modeEl.textContent = isAbstain ? "Abstain / Review" : "Model + Corpus";
+        meterFill.style.width = `${pct}%`;
+        meterPct.textContent = `${pct.toFixed(0)}%`;
+
+        const docs = Array.isArray(data.evidence) ? data.evidence : [];
+        evCount.textContent = `${docs.length} ${docs.length === 1 ? "source" : "sources"}`;
+        evList.innerHTML = docs.length
+          ? docs.map((ev) => `
+              <article class="ev-card">
+                <div class="ev-meta"><span>${ev.title || "Source"}</span><span>${ev.date || "n/a"}</span></div>
+                <div class="ev-text">${ev.text || ""}</div>
+                ${ev.url ? `<a class="ev-link" href="${ev.url}" target="_blank" rel="noopener noreferrer">Open source →</a>` : ""}
+              </article>
+            `).join("")
+          : `<div class="empty-state">No matching local evidence yet (FAISS RAG pending).</div>`;
+      } catch (err) {
+        kpiCardA.className = "kpi kpi-assessment bad";
+        assessmentEl.textContent = "Error";
+        evList.innerHTML = `<div class="empty-state">${err.message}</div>`;
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Analyze Claim";
+      }
+    });
+
+    checkHealth();
+  </script>
+</body>
+</html>

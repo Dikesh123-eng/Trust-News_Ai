@@ -1,0 +1,88 @@
+import json
+from pathlib import Path
+import joblib
+import numpy as np
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+
+from backend.schemas import AnalyzeRequest, AnalyzeResponse, EvidenceItem
+
+ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_MODEL = ROOT / "reports" / "baseline_tfidf.joblib"
+CORPUS_PATH = ROOT / "data" / "evidence_corpus" / "docs.jsonl"
+FRONTEND_DIR = ROOT / "frontend"
+
+app = FastAPI(title="TrustNews-AI API", version="0.2.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+model = joblib.load(DEFAULT_MODEL) if DEFAULT_MODEL.exists() else None
+
+
+def retrieve_evidence(query: str, top_k: int = 3) -> list[EvidenceItem]:
+    if not CORPUS_PATH.exists():
+        return []
+    terms = {w.lower() for w in query.split() if len(w) > 3}
+    scored = []
+    with CORPUS_PATH.open("r", encoding="utf-8") as f:
+        for line in f:
+            if not line.strip():
+                continue
+            doc = json.loads(line)
+            hay = f"{doc.get('title', '')} {doc.get('text', '')}".lower()
+            score = sum(1 for t in terms if t in hay)
+            scored.append((score, doc))
+    scored.sort(key=lambda x: x[0], reverse=True)
+    return [
+        EvidenceItem(
+            title=d.get("title", "Source"),
+            date=d.get("date", "n/a"),
+            text=d.get("text", ""),
+            url=d.get("url", ""),
+        )
+        for s, d in scored[:top_k]
+        if s > 0
+    ]
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "model_loaded": model is not None}
+
+
+@app.post("/analyze", response_model=AnalyzeResponse)
+def analyze(req: AnalyzeRequest):
+    if model is None:
+        raise HTTPException(status_code=500, detail="Baseline model not found in reports/")
+
+    probs = model.predict_proba([req.text])[0]
+    max_p = float(np.max(probs))
+    pred = str(model.classes_[int(np.argmax(probs))])
+    evidence = retrieve_evidence(req.text)
+
+    if max_p < req.threshold and not evidence:
+        return AnalyzeResponse(
+            status="abstain",
+            assessment="Insufficient evidence / Needs human review",
+            confidence=round(max_p, 4),
+            threshold=req.threshold,
+            evidence=[],
+        )
+
+    return AnalyzeResponse(
+        status="labeled",
+        assessment=pred,
+        confidence=round(max_p, 4),
+        threshold=req.threshold,
+        evidence=evidence,
+    )
+
+
+if FRONTEND_DIR.exists():
+    app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")
