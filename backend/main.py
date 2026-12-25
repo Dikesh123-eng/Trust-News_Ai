@@ -1,4 +1,5 @@
 import json
+from contextlib import asynccontextmanager
 from pathlib import Path
 import joblib
 import numpy as np
@@ -6,14 +7,23 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
+from backend.retriever import retriever
 from backend.schemas import AnalyzeRequest, AnalyzeResponse, EvidenceItem
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_MODEL = ROOT / "reports" / "baseline_tfidf.joblib"
 CORPUS_PATH = ROOT / "data" / "evidence_corpus" / "docs.jsonl"
 FRONTEND_DIR = ROOT / "frontend"
+MIN_FAISS_SCORE = 0.12
 
-app = FastAPI(title="TrustNews-AI API", version="0.2.0")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    retriever.load()
+    yield
+
+
+app = FastAPI(title="TrustNews-AI API", version="0.3.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -25,7 +35,7 @@ app.add_middleware(
 model = joblib.load(DEFAULT_MODEL) if DEFAULT_MODEL.exists() else None
 
 
-def retrieve_evidence(query: str, top_k: int = 3) -> list[EvidenceItem]:
+def retrieve_evidence_keyword(query: str, top_k: int = 3) -> list[EvidenceItem]:
     if not CORPUS_PATH.exists():
         return []
     terms = {w.lower() for w in query.split() if len(w) > 3}
@@ -51,9 +61,29 @@ def retrieve_evidence(query: str, top_k: int = 3) -> list[EvidenceItem]:
     ]
 
 
+def retrieve_evidence(query: str, top_k: int = 3) -> list[EvidenceItem]:
+    if retriever.ready:
+        hits = retriever.search(query, top_k=top_k)
+        return [
+            EvidenceItem(
+                title=d.get("title", "Source"),
+                date=d.get("date", "n/a"),
+                text=d.get("text", ""),
+                url=d.get("url", ""),
+            )
+            for d in hits
+            if d.get("score", 0.0) >= MIN_FAISS_SCORE
+        ]
+    return retrieve_evidence_keyword(query, top_k=top_k)
+
+
 @app.get("/health")
 def health():
-    return {"status": "ok", "model_loaded": model is not None}
+    return {
+        "status": "ok",
+        "model_loaded": model is not None,
+        "retriever_ready": retriever.ready,
+    }
 
 
 @app.post("/analyze", response_model=AnalyzeResponse)
