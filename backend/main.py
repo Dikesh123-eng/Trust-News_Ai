@@ -116,3 +116,38 @@ def analyze(req: AnalyzeRequest):
 
 if FRONTEND_DIR.exists():
     app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")
+
+from fastapi import File, Form, UploadFile
+from backend.clip_verifier import verify_image_claim
+
+
+@app.post("/analyze-image")
+async def analyze_image(
+    claim: str = Form(...),
+    image: UploadFile = File(...),
+):
+    image_bytes = await image.read()
+    clip_result = verify_image_claim(image_bytes=image_bytes, claim_text=claim)
+    evidence = retrieve_evidence(claim, top_k=3) if "retrieve_evidence" in globals() else []
+    return {
+        "claim": claim,
+        "filename": image.filename,
+        "clip": clip_result,
+        "evidence": evidence,
+    }
+
+@app.post("/analyze-image")
+async def analyze_image(
+    claim: str = Form(...),
+    image: UploadFile = File(...),
+):
+    image_bytes = await image.read()
+    clip_result = verify_image_claim(image_bytes=image_bytes, claim_text=claim)
+    retriever_fn = globals().get("retrieve_evidence")
+    evidence = retriever_fn(claim, top_k=3) if callable(retriever_fn) else []
+    return {
+        "claim": claim,
+        "filename": image.filename,
+        "clip": clip_result,
+        "evidence": evidence,
+    }
